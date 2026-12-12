@@ -1,0 +1,6 @@
+{
+  "name": "monopoly-web3-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Solidity smart contracts and Hardhat workspace for Web3 Monopoly on Ethereum Sepolia"
+}
