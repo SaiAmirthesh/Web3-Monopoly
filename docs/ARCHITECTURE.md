@@ -1,153 +1,110 @@
 # System Architecture
 
-This document defines the technical architecture, trust boundaries, data flows, and design decisions for **Web3 Monopoly** on Ethereum Sepolia.
+This document defines the technical architecture and exact responsibility boundaries for **Web3 Monopoly Arena** across **Ethereum Sepolia**, **Next.js (Vercel + Neon)**, and the **Realtime WebSocket Game Server (Render)**.
 
 ---
 
-## 1. Architectural Principle
+## 1. Core Architectural Principle: Hybrid Off-Chain Gameplay + On-Chain Value
 
-> **The backend manages communication, but the blockchain determines ownership and validates important game actions.**
+To keep gameplay fast, responsive, and completely free of mid-game MetaMask popups while keeping stakes and digital collectibles trustless:
 
-In an online multiplayer Web3 game, latency and coordination require an off-chain server, while asset integrity requires deterministic on-chain enforcement:
-
-- **Ethereum Sepolia** is the authoritative state machine for game sessions, balances, dice randomness, property NFTs, auctions, trades, and match completion.
-- **Node.js + TypeScript Backend** handles room discovery, matchmaking, player presence, push notifications, and real-time WebSocket broadcasting by indexing smart contract events.
-- **Failure Isolation:** If the backend crashes, disconnects, or is compromised, it **cannot** mint NFTs, transfer another player's property, forge dice rolls, or alter game credit balances—because every state-changing action must be signed by the acting player's MetaMask wallet and validated by Solidity smart contracts.
+1. **In-game actions use in-game currency on an authoritative Realtime Server (Render):**
+   Rolling dice, moving, buying properties, building houses evenly, mortgaging, in-game auctions, trades, 1-minute turn timers, and the 60-minute escalating rent tax require **zero wallet transactions**.
+2. **Real value (Sepolia ETH & Sprite NFTs) lives strictly on Ethereum Sepolia:**
+   Entry fees (`0.005 ETH`), match prize pool payouts (`60% / 30% / 10%`), and Piece Sprite NFT ownership/fixed-price trading are enforced by Solidity smart contracts.
+3. **Stateless Web & Persistence live in Next.js (Vercel) + Neon (Serverless Postgres):**
+   Wallet login (SIWE), lobby discovery, room codes/invite links, match history, sprite marketplace UI, and durable match state snapshots run serverlessly.
 
 ---
 
-## 2. High-Level System Diagram
+## 2. System Component Diagram
 
 ```mermaid
 flowchart TD
-    subgraph Client["Frontend (React + TypeScript + Vite + Tailwind)"]
-        UI["Game Board, Dashboard, Auctions & Trade UI"]
-        MM["MetaMask + Ethers.js v6"]
+    Browser["Player Browser (React / Next.js + MetaMask + Ethers.js v6)"]
+
+    subgraph Vercel["Next.js App on Vercel (Serverless)"]
+        Pages["Lobby, Game Board UI, Marketplace UI"]
+        APIs["REST API Routes (SIWE Auth, Rooms, History, Sync)"]
     end
 
-    subgraph OffChain["Backend (Node.js + TypeScript)"]
-        API["REST API (Rooms & History)"]
-        WS["Socket.IO Server (Live Sync & Presence)"]
-        IDX["Sepolia Event Indexer"]
-        DB[("PostgreSQL")]
+    subgraph Render["Dedicated Game & WebSocket Service on Render"]
+        WS["Socket.IO Server (Rooms & Live Events)"]
+        Engine["Authoritative Game Engine (In-Game Currency & Rules)"]
+        Timers["1-Min Turn Timer & 60-Min Rent Tax Clock"]
+        Signer["EIP-712 Match Result Signer"]
     end
 
-    subgraph OnChain["Ethereum Sepolia"]
-        MG["MonopolyGame.sol"]
-        NFT["PropertyNFT.sol (ERC-721)"]
-        AM["AuctionManager.sol"]
-        VRF["Chainlink VRF"]
+    Neon[("Neon Serverless PostgreSQL")]
+
+    subgraph Sepolia["Ethereum Sepolia (On-Chain)"]
+        Escrow["MatchEscrow.sol (0.005 ETH Stakes & 60/30/10 Payouts)"]
+        Sprites["SpriteNFT.sol (Playable Piece NFTs)"]
+        Market["SpriteMarketplace.sol (Fixed-Price FCFS ETH Market)"]
     end
 
-    IPFS["IPFS (NFT Metadata & Artwork)"]
+    Browser <-->|"HTTPS / SSR"| Pages
+    Browser <-->|"Auth, Lobby, History APIs"| APIs
+    Browser <-->|"WSS Socket.IO (Moves, Builds, Auctions, Timers)"| WS
+    Browser -->|"Wallet Tx: 0.005 ETH Stake, Claim Prize, Buy/Sell Sprites"| Sepolia
 
-    UI -->|"Sign & send transactions"| MM
-    MM -->|"On-chain actions"| MG
-    MM -->|"Bids & claims"| AM
-    MG <-->|"Mint / Transfer deeds"| NFT
-    MG <-->|"Trigger / Settle auctions"| AM
-    MG <-->|"Request / Fulfill dice randomness"| VRF
+    WS <--> Engine
+    Engine <--> Timers
+    Engine -->|"End of Match"| Signer
+    Signer -->|"Signed 1st/2nd/3rd Proof"| Browser
 
-    UI <-->|"HTTP + Socket.IO"| API
-    UI <-->|"Real-time updates"| WS
-    MG -->|"Contract events"| IDX
-    NFT -->|"Transfer / Mint events"| IDX
-    AM -->|"Auction events"| IDX
-    IDX -->|"Persist history"| DB
-    IDX -->|"Broadcast updates"| WS
-    API <-->|"Read/Write rooms & history"| DB
-    NFT -.->|"tokenURI"| IPFS
-    UI -.->|"Load card art & attributes"| IPFS
+    APIs <-->|"Read/Write"| Neon
+    Engine -->|"Persist Turn Snapshots & Results"| Neon
+    APIs -.->|"Verify Stakes & Sync Listings"| Sepolia
 ```
 
 ---
 
-## 3. On-Chain vs. Off-Chain Responsibilities
+## 3. Clear Boundary: What Lives Where?
 
-Putting every UI interaction or lobby message on Ethereum would make gameplay slow and expensive. Conversely, keeping ownership or dice rolls off-chain would allow cheating. The responsibility boundary is strictly partitioned as follows:
-
-| Operation | Execution Layer | Rationale |
-| --- | --- | --- |
-| Creating a game | **Blockchain** | Establishes canonical `gameId`, creator, and initial rules |
-| Joining a game | **Blockchain** | Locks player wallet addresses into the match roster |
-| Rolling dice | **Blockchain (Chainlink VRF)** | Prevents predictable or manipulated outcomes |
-| Player movement | **Blockchain** | Enforces board wrapping, pass-GO rewards, and turn order |
-| Purchasing properties | **Blockchain** | Deducts game credits and mints the property NFT atomically |
-| Property ownership | **Blockchain (ERC-721)** | Enforces verifiable ownership in player wallets |
-| Rent payments | **Blockchain** | Automatically routes credits from visitor to current deed owner |
-| Auctions | **Blockchain** | Enforces transparent bids, deadlines, and settlement |
-| Property trading | **Blockchain** | Executes atomic multi-asset swaps only with both owners' approval |
-| Finding available rooms | **Backend** | Fast indexing, filtering, and lobby discovery |
-| Live notifications | **Backend** | Low-latency turn alerts and trade/auction pings |
-| Player presence | **Backend** | Tracks online/connected indicators via Socket.IO |
-| Game history display | **Backend + Blockchain events** | Fast queries backed by verified Sepolia event logs |
-| Game board rendering | **Frontend** | Renders board state, animations, and IPFS deed cards |
+| Capability | Layer | Deployment | Why Here? |
+| --- | --- | --- | --- |
+| **Wallet Login (SIWE) & Session JWT** | **Next.js API** | Vercel | Standard HTTP auth; shares JWT secret with Render WS |
+| **Room Creation, Codes & Invite Links** | **Next.js + Neon** | Vercel + Neon | Fast serverless CRUD & shareable URLs (`/room/[code]`) |
+| **Match History, Leaderboards & User Profiles** | **Next.js + Neon** | Vercel + Neon | Indexed query layer over completed games |
+| **Sprite Marketplace UI & Listing Cache** | **Next.js + Neon** | Vercel + Neon | SEO/SSR UI + cached reads from Sepolia |
+| **Active Match State & In-Game Currency** | **WebSocket Game Server** | **Render** | Must be server-authoritative (prevents browser cheating) with `<200ms` updates |
+| **1-Minute Turn Timer & 60-Minute Rent Tax Clock** | **WebSocket Game Server** | **Render** | Vercel serverless functions cannot run persistent 60s/60m timers |
+| **Dice RNG, Even House Rules, Mortgages, Auctions, Trades** | **WebSocket Game Server** | **Render** | Zero gas, zero MetaMask popups during gameplay |
+| **Entry Fee Escrow (`0.005 Sepolia ETH`) & Refunds** | **Smart Contract (`MatchEscrow.sol`)** | Sepolia | Trustless ETH custody; refunds if match never starts |
+| **Prize Pool Payouts (`60% / 30% / 10%`)** | **Smart Contract (`MatchEscrow.sol`)** | Sepolia | Verifies server EIP-712 result signature & pays ETH safely |
+| **Piece Sprite Ownership (`ERC-721 / ERC-1155`)** | **Smart Contract (`SpriteNFT.sol`)** | Sepolia | True wallet ownership of earned/purchased board tokens |
+| **First-Come, First-Served Sprite Trading** | **Smart Contract (`SpriteMarketplace.sol`)** | Sepolia | Trustless fixed-price ETH swaps (no auctions) |
 
 ---
 
-## 4. Per-Game Property NFT Economy
+## 4. End-to-End Lifecycle Flows
 
-A foundational design decision is **creating one ERC-721 NFT per property per game session**, rather than a single global NFT per board tile.
+### 4.1 Pre-Match: Login, Room & `0.005 ETH` Stake
+1. Player connects MetaMask and signs a SIWE nonce against **Next.js (`/api/auth`)**, receiving a session JWT.
+2. Host creates a room (`2–6 players`) via Next.js → stored in **Neon**, generating a code + invite URL.
+3. Players join the lobby, choose their equipped board sprite (verified via `SpriteNFT.sol` or free starter sprite), and sign **one** MetaMask transaction calling `MatchEscrow.joinMatch(matchId)` with **`0.005 Sepolia ETH`**.
+4. Once `2–6` players are staked on-chain and the host starts the match, Next.js/Render verifies on-chain stake events and initializes the match in the **Render Game Engine**.
 
-### Why Game-Scoped NFTs?
+### 4.2 Active Match: Zero-Wallet Real-Time Gameplay
+1. Players connect over **Socket.IO** to the **Render** service using their SIWE JWT.
+2. Each player has a **60-second turn timer** enforced by Render.
+3. All gameplay (dice, movement, buying unowned property, building houses evenly across owned full color groups, mortgaging, in-turn property auctions, and player trades) uses **in-game currency** inside Render memory + periodic snapshots to **Neon**.
+4. **Minute 0–60:** Passing Start (GO) grants salary.
+5. **After Minute 60:** Start salary becomes `$0` and **Rent Tax** activates on every rent payment, escalating `50% → 60% → 75% → 90% → 99%` until only 1 solvent player remains.
 
-If "Boardwalk" were a single global NFT owned by Player A from Game #104, no player in Game #105 could ever purchase Boardwalk. Scoping deeds by `(gameId, propertyId)` gives every match an independent property economy:
-
-- **Game #104:** Property NFT `#001` represents Boardwalk in Game `#104` (e.g., owned by Player A).
-- **Game #105:** A distinct token represents Boardwalk in Game `#105` (e.g., owned by Player C).
-
-### Lifecycle & Transfer Rules
-
-1. **Mint on Acquisition:** When a player buys an unowned property (or wins an auction for it), `MonopolyGame` / `AuctionManager` instructs `PropertyNFT` to mint the deed directly to the buyer's wallet.
-2. **Synchronized Transfers During Match:** Direct ERC-721 transfers (`transferFrom` / `safeTransferFrom`) initiated outside the game contracts are **blocked while the match is active**. All mid-game ownership changes (trades, auction settlements, bankruptcy liquidation) must route through `MonopolyGame` / `AuctionManager` so on-chain game ownership and NFT wallet ownership never diverge.
-3. **Post-Match Collectibles:** Once a game transitions to `Finished`, the restriction can lift so players retain their match NFTs as commemorative collectibles on Sepolia—while no longer granting rights in any running match.
-
----
-
-## 5. Secure Randomness (Chainlink VRF)
-
-Predictable on-chain entropy (such as `keccak256(abi.encodePacked(block.timestamp)) % 6 + 1` or `blockhash`) can be inspected or manipulated by validators/searchers and is strictly forbidden.
-
-### Dice Roll Flow
-
-1. Current player signs a `requestDiceRoll(gameId)` transaction via MetaMask.
-2. `MonopolyGame.sol` verifies it is the caller's turn and the game is awaiting a roll, then calls the Chainlink VRF Coordinator.
-3. `MonopolyGame.sol` enters a `WaitingForRandomness` sub-state for that turn so the player cannot re-roll or skip.
-4. Chainlink VRF fulfills the request via `fulfillRandomWords(requestId, randomWords)`.
-5. `MonopolyGame.sol` derives the two dice values (each `1..6`) from the verified random word, advances the player's board position, processes pass-GO credits if applicable, and emits `DiceRolled` and `PlayerMoved`.
-6. The backend indexer catches the events and broadcasts the live update over Socket.IO to all players in the room.
-
-> [!NOTE]
-> Exact Sepolia VRF Coordinator address, key hash, and subscription/direct-funding setup will be verified against current Chainlink Sepolia documentation during Phase 2 implementation.
+### 4.3 Post-Match: On-Chain Payout & Sprite Market
+1. When the last opponent goes bankrupt, Render records exact placement (`1st`, `2nd`, `3rd`) in **Neon** and produces an **EIP-712 Settlement Signature**.
+2. `MatchEscrow.settleMatch(...)` verifies the signature on Sepolia and allocates the `0.005 ETH × N` pool (`60% / 30% / 10%`).
+3. Winners claim (or receive) Sepolia ETH into their wallets and can immediately buy/sell **Piece Sprite NFTs** on the **first-come, first-served fixed-price `SpriteMarketplace.sol`**.
 
 ---
 
-## 6. Gameplay Lifecycle
+## 5. Security & Trust Considerations
 
-1. **Create Room:** Player 1 connects MetaMask and submits `createGame(...)` on Sepolia; `MonopolyGame.sol` emits `GameCreated(gameId, creator)`. Backend indexes the event and opens a Socket.IO room.
-2. **Join Room:** Players 2–N discover the room via the backend lobby, connect MetaMask, and call `joinGame(gameId)`.
-3. **Start Match:** Once the required player count is reached (2–4 players in v1), the match starts; initial internal game credits and turn order are initialized on-chain.
-4. **Turn Execution:** Active player rolls via Chainlink VRF -> moves -> buys unowned property (minting NFT), triggers auction, or pays rent to the NFT owner.
-5. **Trades & Auctions:** Players negotiate trades off-chain via Socket.IO/UI and commit atomic swaps on-chain; unclaimed or liquidated properties go through `AuctionManager.sol`.
-6. **Completion:** When bankruptcy or victory conditions are met, `MonopolyGame.sol` finalizes the match, records the winner on-chain, and unlocks match NFTs as finished collectibles.
-
----
-
-## 7. Backend Event Indexing & Real-Time Sync
-
-- The backend maintains a persistent **Ethers.js v6** listener (plus periodic block-range catch-up polling) subscribed to `MonopolyGame`, `PropertyNFT`, and `AuctionManager`.
-- Every event is deduplicated by `(transactionHash, logIndex)` in **PostgreSQL** so restarts or reorgs do not corrupt history.
-- After indexing a confirmed (or latest, with reorg awareness) event, the backend pushes structured updates to the corresponding Socket.IO room so all connected players see dice rolls, moves, rent transfers, and NFT ownership updates in real time.
-
----
-
-## 8. Frozen Baseline Decisions
-
-- **Blockchain & Network:** Ethereum Sepolia Testnet
-- **Contract Stack:** Solidity + Hardhat + OpenZeppelin + Chainlink VRF
-- **Property Standard:** ERC-721 (`PropertyNFT.sol`), game-scoped per match
-- **Game Currency:** Internal contract-managed game credits initially (no real-money wagering)
-- **Property Marketplace:** In-game auctions and on-chain player-to-player trading
-- **Frontend:** React + TypeScript + Vite + Tailwind CSS + MetaMask + Ethers.js v6
-- **Backend:** Node.js + TypeScript + Socket.IO + PostgreSQL
-- **Metadata Storage:** IPFS
+- **Why EIP-712 Settlement Signing?**
+  Because active gameplay runs off-chain on Render (for speed and zero gas), `MatchEscrow.sol` only accepts match results signed by the authorized Game Server key for that `matchId`, preventing any user from calling `settleMatch` with fabricated winners.
+- **Why Separate Render Service Instead of Only Vercel?**
+  Vercel serverless functions have execution timeouts and no persistent in-memory room state or WebSocket server. Isolating *only* the stateful Socket.IO + timer engine onto Render keeps the Next.js frontend/API 100% serverless on Vercel while cleanly supporting 1-minute turn timers and 60-minute match clocks.
+- **Anti-Lockout Refunds:**
+  If the Render server or host fails before a match officially starts, `MatchEscrow.sol` includes pre-start cancellation and timeout refund paths so `0.005 ETH` deposits are never stranded.

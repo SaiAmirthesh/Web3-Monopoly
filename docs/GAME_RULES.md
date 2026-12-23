@@ -1,100 +1,93 @@
 # Game Rules Specification
 
-This document defines the gameplay rules for **Web3 Monopoly**, a Monopoly-inspired online multiplayer property trading game enforced by Ethereum Sepolia smart contracts.
+This document defines the complete gameplay rules for **Web3 Monopoly Arena**, combining **zero-wallet-popup real-time play** in in-game currency with **on-chain Sepolia ETH entry pools and cosmetic piece sprites**.
 
 ---
 
-## 1. Match Setup & Player Count
+## 1. Match Setup & Stakes
 
-- **Recommended v1 Player Count:** **2 to 4 players** per match (pending final confirmation before Phase 1 contract implementation; expandable in future versions).
-- **Turn Order:** Established deterministically at match start (e.g., join order or VRF-shuffled order at game start).
-- **Game Currency:** Internal contract-managed **game credits** (no real-money or mainnet ETH wagering).
-- **Starting Balance:** Each player receives an equal starting allocation of internal game credits (e.g., `1500` credits) when the match transitions to `Active`.
-
----
-
-## 2. Board & Tile Taxonomy
-
-The board consists of ordered tiles arranged in a continuous loop (standard 40-tile layout or compact v1 variant finalized in Phase 1). Tile types include:
-
-1. **GO (Start Tile):** Passing or landing on GO awards a fixed credit salary.
-2. **Street Properties:** Grouped by color set; purchasable as game-scoped ERC-721 NFTs (`PropertyNFT`).
-3. **Railroads / Transit Tiles:** Purchasable as NFTs; rent scales with the number of transit properties owned by the same player in that match.
-4. **Utilities:** Purchasable as NFTs; rent scales with the dice roll and utility count owned in that match.
-5. **Tax Tiles:** Deduct fixed credits into the game sink/bank.
-6. **Action / Event Tiles (Chance / Community Chest equivalents):** Apply deterministic or VRF-driven game effects (credit gain/loss, movement, jail).
-7. **Jail / Just Visiting & Go To Jail:** Restricts movement until bail, doubles, or turn limit is satisfied.
-8. **Free Parking:** Safe resting tile (no forced payment).
-
-> [!NOTE]
-> Property names, purchase prices, base rents, and IPFS deed artwork URIs are configured at the board registry level so frontend cards and smart contract rent calculations always match.
+- **Players per Match:** **2 to 6 players**.
+- **Joining:** Host creates a room and shares a **room code** or **invite link** (`/room/[code]`).
+- **On-Chain Entry Fee:** Every player stakes **`0.005 Sepolia ETH`** into `MatchEscrow.sol` before the match starts.
+- **Prize Pool Distribution:**
+  - **3–6 Players:** **1st Place = 60%**, **2nd Place = 30%**, **3rd Place = 10%**.
+  - **2 Players:** **1st Place = 70%**, **2nd Place = 30%** (since there is no 3rd place).
+- **Zero Wallet Usage During Gameplay:** Once the match starts, **all** cards, properties, rents, houses, mortgages, in-game auctions, and trades use **in-game currency** (`$M`, starting at **`$1,500`** per player). No MetaMask signatures are needed mid-game.
 
 ---
 
-## 3. Turn Lifecycle
+## 2. Turn Timer & Match Clock
 
-Each turn follows a strict on-chain state machine to prevent out-of-order actions or double-rolls:
-
-```mermaid
-stateDiagram-v2
-    [*] --> AwaitingRoll
-    AwaitingRoll --> WaitingForVRF: requestDiceRoll()
-    WaitingForVRF --> ResolveLanding: VRF fulfillRandomWords()
-    ResolveLanding --> AwaitingPurchaseOrAuction: Landed on unowned property
-    ResolveLanding --> PayRentOrTax: Landed on owned/tax tile
-    ResolveLanding --> TurnComplete: Landed on neutral tile
-    AwaitingPurchaseOrAuction --> TurnComplete: buyProperty() or startAuction()
-    PayRentOrTax --> TurnComplete: Rent paid
-    PayRentOrTax --> BankruptcyCheck: Insufficient credits
-    BankruptcyCheck --> TurnComplete: Solvency restored or liquidated
-    TurnComplete --> AwaitingRoll: Advance to next active player
-```
-
-1. **Roll Dice:** Only the active turn player can call `requestDiceRoll(gameId)`. Chainlink VRF returns two dice values (`1..6` each).
-2. **Movement:** The player's board index advances by `(die1 + die2) mod BOARD_SIZE`. Crossing tile `0` awards the GO bonus.
-3. **Doubles Rule (Optional v1 toggle):** Rolling doubles grants an extra turn unless three consecutive doubles send the player to Jail.
-4. **Tile Resolution:**
-   - **Unowned Property:** The player may **buy** the property at list price (minting its `PropertyNFT` for that `gameId`), or decline/pass, which triggers an **auction**.
-   - **Owned Property (by another active player):** The landing player pays **rent** in internal game credits directly to the current `PropertyNFT` owner recorded in that match.
-   - **Owned Property (by self):** No rent owed.
-5. **End Turn:** Once mandatory landing actions settle, the turn passes to the next non-bankrupt player.
+- **1-Minute Turn Timer:** Every player has **60 seconds** per turn to roll dice, resolve landing actions, manage properties (build, mortgage, auction, trade), and end their turn.
+  - **Timeout Handling:** If time expires before rolling, the server auto-rolls and ends the turn. **3 consecutive missed turns** auto-forfeit/bankrupt the AFK player.
+- **60-Minute Start Salary Window:**
+  - **Minutes 0–60:** Passing or landing on **Start (GO)** awards **`$200`** in-game currency.
+  - **After 60 Minutes (Sudden Death):**
+    1. **Start (GO) salary drops to `$0`.**
+    2. **Escalating Rent Tax** activates on **every rent payment**: the tenant pays 100% of rent, the **Rent Tax %** is removed from circulation by the Bank, and the landlord receives `rent × (100% - taxRate)`.
+    3. **Escalation Schedule (every 5 minutes):**
+       - `60:00 – 64:59` → **50% tax**
+       - `65:00 – 69:59` → **60% tax**
+       - `70:00 – 74:59` → **75% tax**
+       - `75:00 – 79:59` → **90% tax**
+       - `80:00+` → **99% tax** (remains active until only 1 solvent player remains)
 
 ---
 
-## 4. Property Ownership & NFT Rules
+## 3. Board & Tile Types
 
-- **One NFT Per Property Per Game:** Every property tile (`propertyId`) in a given `gameId` maps to at most one ERC-721 token in `PropertyNFT.sol`.
-- **Match Isolation:** Owning Boardwalk in Game #104 grants zero rights or rent in Game #105.
-- **Minting:** Unowned properties have no minted token until purchased or won at auction.
-- **Active-Match Transfer Lock:** While a match is `Active`, players **cannot** transfer their property NFTs directly via wallet-to-wallet ERC-721 transfers. All transfers must go through `MonopolyGame.sol` (trades, liquidation) or `AuctionManager.sol` (auctions) so on-chain rent routing and NFT ownership remain identical.
-- **Post-Match Collectible:** When the match reaches `Finished`, the transfer lock lifts and the NFTs remain in players' Sepolia wallets as match collectibles.
-
----
-
-## 5. Auctions (`AuctionManager.sol` — Phase 2)
-
-- **Trigger:** When a player lands on an unowned property and declines to buy (or when a bankrupt player's properties are auctioned to the bank/pool).
-- **Bidding:** Any active, non-bankrupt player in that `gameId` with sufficient internal credits may place ascending bids before the auction deadline.
-- **Settlement:** Once the deadline expires, any participant (or keeper) can finalize the auction. The highest bidder's credits are deducted and the `PropertyNFT` is minted/transferred to the winner. If no bids are placed, the property remains unowned.
+Standard 40-tile continuous loop:
+1. **Start (GO):** Awards `$200` on pass/land during the first 60 minutes; `$0` after 60 minutes.
+2. **Street Properties:** Grouped by color sets (**2 properties** in Brown and Dark Blue; **3 properties** in all other color groups).
+3. **Railroads / Transit (4 tiles):** Rent scales by number owned (`$25 / $50 / $100 / $200`).
+4. **Utilities (2 tiles):** Rent scales by dice sum (`4×` if 1 owned, `10×` if both owned).
+5. **Tax Tiles:** Deduct fixed in-game cash to the Bank.
+6. **Chance / Community Chest:** Apply random card effects (cash gain/loss, movement, Jail, Get Out of Jail Free).
+7. **Jail / Just Visiting & Go To Jail:** Holds player until bail (`$50`), rolling doubles (within 3 turns), or using a Get Out of Jail Free card.
+8. **Free Parking:** Safe neutral tile.
 
 ---
 
-## 6. Player Trading
+## 4. Building Houses, Mortgages & In-Turn Auctions
 
-- Players may negotiate multi-asset property + credit trades off-chain via the Socket.IO trade UI.
-- Execution happens **atomically on-chain** through `MonopolyGame.sol`:
-  - Proposer creates or signs a trade offer specifying offered properties/credits and requested properties/credits.
-  - Counterparty accepts on-chain.
-  - `MonopolyGame.sol` verifies both parties are active in the same `gameId`, own the respective `PropertyNFT` tokens, and hold sufficient credits, then executes the swap atomically.
+### 4.1 Even House Building
+- You may build houses **only when you own every property in that color group** (all 2 for Brown/Dark Blue; all 3 for 3-tile sets) and **none** in the set are mortgaged.
+- Houses must be built **evenly**: the house count between any two properties in the same color group cannot differ by more than `1`.
+- Maximum **4 houses** per property, upgradeable to **1 Hotel** (tier 5).
+- Selling houses back to the Bank (at 50% build cost) must also remain even across the color set.
+
+### 4.2 Mortgaging Owned Properties
+- During your turn, you may **mortgage** any unimproved owned property (no houses exist anywhere in that color group) to receive **50% of its purchase price** in in-game cash.
+- Mortgaged properties collect **`$0` rent**.
+- You may **unmortgage** during your turn by paying **55%** (`50% + 10%` interest).
+
+### 4.3 Auctions (In-Game Currency)
+- **Unowned Property:** If you land on an unowned property and choose not to buy it (or run out of time), it immediately enters a fast in-game currency auction (`15s` timer, reset to `10s` on new bids).
+- **Owned Property:** During your turn, you may voluntarily put an unimproved owned property up for an in-game currency auction to raise cash from other players.
 
 ---
 
-## 7. Bankruptcy & Winning Conditions
+## 5. Player Trading
 
-- **Insolvency:** If a player owes rent or tax exceeding their internal credit balance:
-  - In v1, the player is declared **bankrupt** if they cannot cover the obligation (or after optional property/mortgage liquidation).
-  - If owed to another player, the bankrupt player's remaining credits (and optionally their `PropertyNFT` deeds, or auctioned deeds) transfer according to the finalized v1 liquidation rule.
-  - If owed to the bank/system, all properties owned by the bankrupt player are returned to unowned / auctionable state (or burned/reassigned inside the game contract).
-- **Winning Condition:**
-  - **Last Player Standing:** When only one non-bankrupt player remains, `MonopolyGame.sol` marks that player as the winner and transitions the game to `Finished`.
-  - **Optional Turn/Time Cap:** If a turn limit or mutual end condition is enabled, the player with the highest total net worth (credits + property values) wins.
+- Players may negotiate trades (any combination of unimproved properties and in-game cash) via the live trade UI.
+- Trades execute immediately inside the authoritative Render Game Engine when both players confirm.
+
+---
+
+## 6. Bankruptcy & Rankings
+
+- **Liquidation Grace Window:** If you owe more rent or tax than your liquid cash, you receive a short grace window (e.g., `45s`) to sell houses, mortgage properties, or auction/trade assets.
+- **Bankruptcy:** If still unable to cover the debt:
+  - **Owed to a Player:** Your remaining cash and unimproved properties transfer to the creditor.
+  - **Owed to the Bank/Tax:** Your properties reset to unowned on the board.
+- **Placement Tracking:**
+  - Eliminated players are ranked in reverse order of elimination (`6th → 5th → 4th → 3rd → 2nd`).
+  - The **last remaining solvent player** is **1st Place**, triggering match completion and the on-chain `60% / 30% / 10%` (or `70% / 30%` for 2 players) prize pool payout.
+
+---
+
+## 7. Piece Sprites & Marketplace
+
+- New players have access to **free default board tokens**.
+- Players can spend earned **Sepolia ETH** from their wallet to mint or buy **on-chain Piece Sprite NFTs** (`SpriteNFT.sol`) on `SpriteMarketplace.sol`.
+- All sprite sales are **fixed-price, first-come, first-served** (**no auctions** on the sprite marketplace).
