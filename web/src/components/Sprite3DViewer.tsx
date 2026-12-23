@@ -63,10 +63,8 @@ export function Sprite3DViewer({
       (gltf) => {
         if (disposed) return;
         const model = gltf.scene;
-        // Sculta exports Z-up -> convert to Three.js Y-up
-        model.rotation.x = -Math.PI / 2;
 
-        // Auto-center and normalize scale to fit viewer
+        // Auto-center and normalize scale to fit viewer upright
         const box = new THREE.Box3().setFromObject(model);
         const center = box.getCenter(new THREE.Vector3());
         const dim = box.getSize(new THREE.Vector3());
