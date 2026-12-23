@@ -53,10 +53,38 @@ export const SPRITE_MARKETPLACE_ABI = [
 ] as const;
 
 export const STARTER_SPRITES = [
-  { id: 0, name: "Cyber Car", emoji: "🏎️", description: "Default neon racer" },
-  { id: 1, name: "Top Hat", emoji: "🎩", description: "Classic mogul crest" },
-  { id: 2, name: "Vault Dog", emoji: "🐕", description: "Loyal Sepolia hound" },
-  { id: 3, name: "Rocket Ship", emoji: "🚀", description: "L2 orbital cruiser" },
+  {
+    id: 0,
+    name: "Cyber Car",
+    emoji: "🏎️",
+    modelUrl: "/models/monopoly-car.glb",
+    thumbUrl: "/models/car-iso.png",
+    description: "Default neon racer",
+  },
+  {
+    id: 1,
+    name: "Top Hat",
+    emoji: "🎩",
+    modelUrl: "/models/monopoly-tophat.glb",
+    thumbUrl: "/models/tophat-iso.png",
+    description: "Classic mogul crest",
+  },
+  {
+    id: 2,
+    name: "Vault Dog",
+    emoji: "🐕",
+    modelUrl: "/models/monopoly-dog.glb",
+    thumbUrl: "/models/dog-iso.png",
+    description: "Loyal Sepolia hound",
+  },
+  {
+    id: 3,
+    name: "Rocket Ship",
+    emoji: "🚀",
+    modelUrl: "/models/monopoly-rocket.glb",
+    thumbUrl: "/models/rocket-iso.png",
+    description: "L2 orbital cruiser",
+  },
 ] as const;
 
 export function getSepoliaProvider(): ethers.JsonRpcProvider | null {

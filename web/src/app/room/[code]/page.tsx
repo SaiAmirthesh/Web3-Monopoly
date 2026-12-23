@@ -287,7 +287,11 @@ export default function RoomPage() {
                   className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 p-4"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl">{sprite.emoji}</span>
+                    <img
+                      src={sprite.thumbUrl}
+                      alt={sprite.name}
+                      className="h-9 w-9 rounded-lg object-cover ring-1 ring-slate-700"
+                    />
                     <div>
                       <div className="flex items-center gap-2 font-mono text-sm text-white">
                         {p.walletAddress.slice(0, 6)}...

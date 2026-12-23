@@ -10,6 +10,7 @@ import {
   SPRITE_NFT_ABI,
   STARTER_SPRITES,
 } from "@/lib/contracts";
+import { Sprite3DViewer } from "@/components/Sprite3DViewer";
 
 interface SpriteListing {
   listingId: number;
@@ -220,7 +221,9 @@ export default function MarketplacePage() {
                 className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/50 p-5"
               >
                 <div>
-                  <div className="text-4xl">{s.emoji}</div>
+                  <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-slate-950/70 ring-1 ring-slate-800">
+                    <Sprite3DViewer modelUrl={s.modelUrl} size={96} />
+                  </div>
                   <h3 className="mt-3 font-semibold text-white">{s.name}</h3>
                   <p className="mt-1 text-xs text-slate-400">{s.description}</p>
                 </div>
