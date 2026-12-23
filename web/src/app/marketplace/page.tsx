@@ -207,9 +207,15 @@ export default function MarketplacePage() {
 
       {/* Starter Sprites */}
       <section>
-        <h2 className="text-lg font-semibold text-white">
-          Free Starter Pieces
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold text-white">
+            Standard Silver Pieces (Free)
+          </h2>
+          <p className="text-xs text-slate-400">
+            Brushed-silver starter vehicles available to every player. Rare Gold
+            editions appear in Sepolia listings below.
+          </p>
+        </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STARTER_SPRITES.map((s) => {
             const isEquipped =
@@ -221,11 +227,18 @@ export default function MarketplacePage() {
                 className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/50 p-5"
               >
                 <div>
-                  <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-slate-950/70 ring-1 ring-slate-800">
-                    <Sprite3DViewer modelUrl={s.modelUrl} size={96} />
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-slate-950/70 ring-1 ring-slate-800">
+                      <Sprite3DViewer modelUrl={s.modelUrl} size={72} />
+                    </div>
+                    <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-[10px] font-semibold text-slate-300">
+                      {s.rarity}
+                    </span>
                   </div>
                   <h3 className="mt-3 font-semibold text-white">{s.name}</h3>
-                  <p className="mt-1 text-xs text-slate-400">{s.description}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                    {s.description}
+                  </p>
                 </div>
                 <button
                   onClick={() => equipStarter(s.id)}

@@ -8,51 +8,66 @@ import { Sprite3DViewer } from "@/components/Sprite3DViewer";
 export default function HomePage() {
   const pieces = [
     {
-      name: "Cyber Car",
-      role: "Speed & Blitz",
+      name: "Silver Car",
+      rarity: "Standard",
       modelUrl: "/models/monopoly-car.glb",
-      glow: "from-cyan-500/40 to-blue-600/20",
-      border: "border-cyan-400/50",
+      description:
+        "Brushed-silver coupe built for fast openings and aggressive early property grabs.",
+      glow: "from-slate-400/20 to-slate-800/30",
+      border: "border-slate-400/35",
+      badge: "text-slate-300",
     },
     {
-      name: "Top Hat",
-      role: "High Roller",
-      modelUrl: "/models/monopoly-tophat.glb",
-      glow: "from-rose-500/40 to-fuchsia-600/20",
-      border: "border-rose-400/50",
+      name: "Silver Ship",
+      rarity: "Standard",
+      modelUrl: "/models/monopoly-ship.glb",
+      description:
+        "Standard silver cruiser engineered for steady territory control and rent dominance.",
+      glow: "from-slate-400/20 to-slate-800/30",
+      border: "border-slate-400/35",
+      badge: "text-slate-300",
     },
     {
-      name: "Vault Dog",
-      role: "Escrow Guard",
-      modelUrl: "/models/monopoly-dog.glb",
-      glow: "from-amber-400/40 to-orange-600/20",
-      border: "border-amber-400/50",
+      name: "Silver Train",
+      rarity: "Standard",
+      modelUrl: "/models/monopoly-train.glb",
+      description:
+        "Classic silver locomotive that commands the railroads and keeps momentum rolling.",
+      glow: "from-slate-400/20 to-slate-800/30",
+      border: "border-slate-400/35",
+      badge: "text-slate-300",
     },
     {
-      name: "Rocket Ship",
-      role: "Sepolia Express",
-      modelUrl: "/models/monopoly-rocket.glb",
-      glow: "from-fuchsia-500/40 to-purple-600/20",
-      border: "border-fuchsia-400/50",
+      name: "Silver Bus",
+      rarity: "Standard",
+      modelUrl: "/models/monopoly-bus.glb",
+      description:
+        "Compact silver metro coach designed for reliable transit and balanced portfolio play.",
+      glow: "from-slate-400/20 to-slate-800/30",
+      border: "border-slate-400/35",
+      badge: "text-slate-300",
     },
     {
-      name: "Grand Hotel",
-      role: "Rent Baron",
-      modelUrl: "/models/monopoly-estate.glb",
-      glow: "from-emerald-400/40 to-teal-600/20",
-      border: "border-emerald-400/50",
+      name: "Gold Cruiser",
+      rarity: "Rare Gold",
+      modelUrl: "/models/monopoly-gold.glb",
+      description:
+        "Limited 24k gold collector piece minted on Sepolia for top-tier arena champions.",
+      glow: "from-amber-400/30 to-yellow-700/20",
+      border: "border-amber-400/60",
+      badge: "text-amber-300",
     },
   ];
 
-  const arcCards = [
-    { thumbUrl: "/models/car-iso.png", label: "Cyber Car", color: "from-cyan-500 to-blue-700", y: "translate-y-12" },
-    { thumbUrl: "/models/tophat-iso.png", label: "Top Hat", color: "from-rose-500 to-pink-700", y: "translate-y-6" },
-    { thumbUrl: "/models/dog-iso.png", label: "Vault Dog", color: "from-amber-400 to-orange-600", y: "translate-y-2" },
-    { thumbUrl: "/models/rocket-iso.png", label: "Rocket", color: "from-fuchsia-500 to-purple-700", y: "translate-y-0" },
-    { thumbUrl: "/models/coin-iso.png", label: "Sepolia Coin", color: "from-indigo-500 to-cyan-500", y: "translate-y-0" },
-    { thumbUrl: "/models/estate-iso.png", label: "Grand Hotel", color: "from-emerald-400 to-teal-700", y: "translate-y-2" },
-    { thumbUrl: "/models/house-iso.png", label: "House", color: "from-yellow-400 to-rose-500", y: "translate-y-6" },
-    { thumbUrl: "/models/vault-iso.png", label: "Escrow Vault", color: "from-slate-600 to-rose-600", y: "translate-y-12" },
+  const arcCharacters = [
+    { label: "Akira • Strategist", hair: "#22d3ee", suit: "#e11d48", y: "translate-y-10" },
+    { label: "Ren • Rail Baron", hair: "#f43f5e", suit: "#3b82f6", y: "translate-y-5" },
+    { label: "Sora • Cyber Broker", hair: "#a855f7", suit: "#06b6d4", y: "translate-y-2" },
+    { label: "Kaito • High Roller", hair: "#fbbf24", suit: "#be123c", y: "translate-y-0" },
+    { label: "Mina • Escrow Ace", hair: "#38bdf8", suit: "#9333ea", y: "translate-y-0" },
+    { label: "Haru • Metro King", hair: "#fb7185", suit: "#0ea5e9", y: "translate-y-2" },
+    { label: "Yuki • Auction Pro", hair: "#c084fc", suit: "#f43f5e", y: "translate-y-5" },
+    { label: "Taro • Vault Guard", hair: "#34d399", suit: "#1d4ed8", y: "translate-y-10" },
   ];
 
   return (
@@ -149,41 +164,151 @@ export default function HomePage() {
         </section>
 
         {/* ============================================================
-            SECTION 2 — "THE ARENA" (SPIDER-VERSE "THE STORY" STYLE)
+            SECTION 2 — "THE ARENA" (RICH SPIDER-VERSE COMIC HUD)
            ============================================================ */}
         <section
           id="arena"
-          className="relative min-h-[82vh] overflow-hidden py-28"
+          className="relative min-h-[86vh] overflow-hidden py-28"
         >
           <img
             src="/images/arena-monopoly-pop.jpg"
             alt="Monopoly Arena Neon Table"
             data-parallax-y="12"
-            className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 brightness-75 contrast-125"
+            className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 brightness-75 contrast-125"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07070B] via-black/45 to-[#07070B]" />
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(6,182,212,0.22),transparent_55%),radial-gradient(circle_at_75%_50%,rgba(225,29,72,0.25),transparent_55%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07070B] via-black/55 to-[#07070B]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_25%_45%,rgba(6,182,212,0.28),transparent_55%),radial-gradient(circle_at_80%_55%,rgba(225,29,72,0.28),transparent_55%)]" />
+          {/* Subtle comic halftone dot pattern */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(rgba(255,255,255,0.25)_1px,transparent_1px)] [background-size:16px_16px]"
+          />
 
           <div
             data-reveal
-            className="relative z-30 mx-auto max-w-4xl px-6 pt-10 text-center"
+            className="relative z-30 mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-12"
           >
-            <h2 className="text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)] sm:text-6xl">
-              The Arena
-            </h2>
-            <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
-              Two to six players stake{" "}
-              <span className="font-bold text-cyan-300">0.005 ETH</span> into
-              the Sepolia MatchEscrow vault before the first roll. Inside the
-              match, every move runs at lightning speed over Socket.IO—buy
-              streets, trigger instant auctions, build even houses, and survive
-              the{" "}
-              <span className="font-bold text-rose-400">
-                60-minute Rent Tax escalation (50% → 99%)
-              </span>{" "}
-              until the top 3 winners claim{" "}
-              <span className="font-bold text-amber-300">60% / 30% / 10%</span>.
-            </p>
+            {/* Left: Narrative & Core Rules */}
+            <div className="lg:col-span-6">
+              <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/15 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-rose-300 backdrop-blur-sm">
+                Ethereum Sepolia • Zero-Popup Engine
+              </span>
+
+              <h2 className="mt-4 text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] sm:text-6xl">
+                The Arena
+              </h2>
+
+              <p className="mt-5 text-sm leading-relaxed text-white/85 sm:text-base">
+                Two to six players lock{" "}
+                <span className="font-bold text-cyan-300">0.005 ETH</span> into
+                the Sepolia MatchEscrow vault before the first roll. Inside the
+                arena, every move runs live over Socket.IO—buy districts, trigger
+                instant in-game currency auctions, build even houses, and
+                outlast rivals when the{" "}
+                <span className="font-bold text-rose-400">
+                  60-minute Rent Tax escalation (50% → 99%)
+                </span>{" "}
+                begins.
+              </p>
+
+              <div className="mt-7 grid grid-cols-3 gap-3">
+                <div className="rounded-xl border border-cyan-400/30 bg-black/60 p-3.5 backdrop-blur-md">
+                  <div className="text-lg font-black text-cyan-300">
+                    0.005 ETH
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-white/70">
+                    Fixed Entry Stake
+                  </div>
+                </div>
+                <div className="rounded-xl border border-rose-400/30 bg-black/60 p-3.5 backdrop-blur-md">
+                  <div className="text-lg font-black text-rose-400">60s</div>
+                  <div className="mt-0.5 text-[11px] text-white/70">
+                    Turn Countdown
+                  </div>
+                </div>
+                <div className="rounded-xl border border-amber-400/30 bg-black/60 p-3.5 backdrop-blur-md">
+                  <div className="text-lg font-black text-amber-300">
+                    60/30/10
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-white/70">
+                    Top-3 Prize Split
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Comic-Framed Live Arena HUD Preview */}
+            <div className="lg:col-span-6">
+              <div className="relative rounded-3xl border border-white/20 bg-black/75 p-6 shadow-[0_25px_70px_rgba(6,182,212,0.22)] backdrop-blur-xl">
+                {/* HUD Header */}
+                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" />
+                    <span className="font-mono text-xs font-bold tracking-wider text-white">
+                      ARENA TABLE • 6 PLAYERS
+                    </span>
+                  </div>
+                  <span className="rounded-full bg-cyan-500/20 px-3 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                    POOL: 0.030 ETH
+                  </span>
+                </div>
+
+                {/* Mini Deed Cards Row */}
+                <div className="mt-5 grid grid-cols-3 gap-3">
+                  <div className="rounded-xl border border-cyan-400/40 bg-gradient-to-b from-cyan-950/60 to-black p-3">
+                    <div className="h-2 w-full rounded bg-cyan-400" />
+                    <div className="mt-2 text-xs font-extrabold text-white">
+                      Boardwalk
+                    </div>
+                    <div className="mt-1 text-[10px] text-white/65">
+                      4 Houses • $1,700 Rent
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-rose-400/40 bg-gradient-to-b from-rose-950/60 to-black p-3">
+                    <div className="h-2 w-full rounded bg-rose-500" />
+                    <div className="mt-2 text-xs font-extrabold text-white">
+                      Park Place
+                    </div>
+                    <div className="mt-1 text-[10px] text-white/65">
+                      Monopolized • 2x Rent
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-amber-400/40 bg-gradient-to-b from-amber-950/50 to-black p-3">
+                    <div className="h-2 w-full rounded bg-amber-400" />
+                    <div className="mt-2 text-xs font-extrabold text-white">
+                      Short Line
+                    </div>
+                    <div className="mt-1 text-[10px] text-white/65">
+                      Railroad • $200 Rent
+                    </div>
+                  </div>
+                </div>
+
+                {/* Turn Timer & Sudden Death Tax Escalation */}
+                <div className="mt-5 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <div>
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span className="text-white/80">Turn Clock</span>
+                      <span className="font-mono text-cyan-300">42s / 60s</span>
+                    </div>
+                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className="h-full w-[70%] rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span className="text-white/80">
+                        60m Sudden Death Tax
+                      </span>
+                      <span className="font-mono text-rose-400">
+                        50% → 60% → 75% → 90% → 99%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -211,26 +336,39 @@ export default function HomePage() {
               <h2 className="text-5xl font-black tracking-tight text-white sm:text-6xl">
                 The Pieces
               </h2>
-              <p className="mt-3 text-xs uppercase tracking-[0.25em] text-fuchsia-300">
-                Starter Tokens & On-Chain ERC-721 Sprites
+              <p className="mx-auto mt-3 max-w-xl text-xs leading-relaxed text-white/75 sm:text-sm">
+                Every player starts with a classic{" "}
+                <span className="font-semibold text-slate-200">
+                  Brushed Silver
+                </span>{" "}
+                miniature vehicle—Car, Ship, Train, or Bus—while{" "}
+                <span className="font-semibold text-amber-300">
+                  Rare Gold Editions
+                </span>{" "}
+                can be collected and traded on-chain.
               </p>
             </div>
 
-            <div className="mt-14 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {pieces.map((p) => (
                 <div
                   key={p.name}
-                  className={`group relative flex flex-col items-center rounded-2xl border ${p.border} bg-gradient-to-b ${p.glow} p-6 text-center backdrop-blur-md transition duration-300 hover:-translate-y-2`}
+                  className={`group relative flex flex-col items-center rounded-2xl border ${p.border} bg-gradient-to-b ${p.glow} p-5 text-center backdrop-blur-md transition duration-300 hover:-translate-y-1.5`}
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/70">
-                    {p.role}
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-widest ${p.badge}`}
+                  >
+                    {p.rarity}
                   </span>
-                  <div className="my-4 flex h-28 w-28 items-center justify-center rounded-2xl bg-black/50 shadow-inner ring-1 ring-white/15">
-                    <Sprite3DViewer modelUrl={p.modelUrl} size={112} />
+                  <div className="my-3 flex h-20 w-20 items-center justify-center rounded-xl bg-black/55 shadow-inner ring-1 ring-white/15">
+                    <Sprite3DViewer modelUrl={p.modelUrl} size={72} />
                   </div>
                   <div className="text-sm font-extrabold tracking-wide text-white">
                     {p.name}
                   </div>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-white/70">
+                    {p.description}
+                  </p>
                 </div>
               ))}
             </div>
@@ -339,29 +477,59 @@ export default function HomePage() {
           />
 
           <div data-reveal className="relative z-30 mx-auto max-w-5xl px-6 text-center">
-            {/* Radial Arc of Glowing Piece Tiles */}
+            {/* Radial Arc of Stylized Anime Character Avatars */}
             <div className="mx-auto mb-10 flex max-w-3xl items-end justify-center gap-2.5 sm:gap-4">
-              {arcCards.map((c) => (
+              {arcCharacters.map((c) => (
                 <div
                   key={c.label}
-                  className={`${c.y} flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-white/25 bg-gradient-to-br ${c.color} p-1 shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition hover:scale-110 sm:h-14 sm:w-14`}
                   title={c.label}
+                  className={`${c.y} group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-white/25 bg-[#12101E] shadow-[0_8px_24px_rgba(0,0,0,0.65)] transition hover:scale-110 sm:h-14 sm:w-14`}
                 >
-                  <img
-                    src={c.thumbUrl}
-                    alt={c.label}
-                    className="h-full w-full rounded-lg object-cover"
-                  />
+                  <svg
+                    viewBox="0 0 64 64"
+                    className="h-full w-full"
+                    aria-label={c.label}
+                  >
+                    <defs>
+                      <linearGradient
+                        id={`bg-${c.label}`}
+                        x1="0"
+                        y1="0"
+                        x2="1"
+                        y2="1"
+                      >
+                        <stop offset="0%" stopColor={c.suit} stopOpacity="0.9" />
+                        <stop offset="100%" stopColor="#09090f" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="64" height="64" fill={`url(#bg-${c.label})`} />
+                    {/* Anime jacket shoulders */}
+                    <path
+                      d="M10,64 Q16,44 32,44 Q48,44 54,64 Z"
+                      fill={c.suit}
+                    />
+                    {/* Face */}
+                    <circle cx="32" cy="29" r="11" fill="#fde6d8" />
+                    {/* Stylized spiky anime hair */}
+                    <path
+                      d="M18,28 Q20,12 32,12 Q44,12 46,28 L42,22 L36,26 L32,18 L27,26 L22,22 Z"
+                      fill={c.hair}
+                    />
+                    {/* Eyes */}
+                    <rect x="26" y="28" width="4" height="3" rx="1" fill="#111827" />
+                    <rect x="34" y="28" width="4" height="3" rx="1" fill="#111827" />
+                  </svg>
                 </div>
               ))}
             </div>
 
             <h2 className="mt-10 text-4xl font-black tracking-tight text-white sm:text-5xl">
-              Know Your Piece
+              Know Your Character
             </h2>
-            <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-white/70 sm:text-sm">
-              Choose the sprite you love—equip free starter tokens or trade
-              ERC-721 pieces on the fixed-price marketplace.
+            <p className="mx-auto mt-3 max-w-lg text-xs leading-relaxed text-white/75 sm:text-sm">
+              Pick your anime rival avatar and pair it with a standard brushed
+              silver vehicle—or hunt down rare gold editions on the fixed-price
+              Sepolia marketplace.
             </p>
 
             <Link

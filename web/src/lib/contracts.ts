@@ -55,37 +55,50 @@ export const SPRITE_MARKETPLACE_ABI = [
 export const STARTER_SPRITES = [
   {
     id: 0,
-    name: "Cyber Car",
-    emoji: "🏎️",
+    name: "Silver Car",
+    rarity: "Standard Silver",
     modelUrl: "/models/monopoly-car.glb",
     thumbUrl: "/models/car-iso.png",
-    description: "Default neon racer",
+    description:
+      "Brushed-silver roadster built for fast openings and aggressive early-game property grabs.",
   },
   {
     id: 1,
-    name: "Top Hat",
-    emoji: "🎩",
-    modelUrl: "/models/monopoly-tophat.glb",
-    thumbUrl: "/models/tophat-iso.png",
-    description: "Classic mogul crest",
+    name: "Silver Ship",
+    rarity: "Standard Silver",
+    modelUrl: "/models/monopoly-ship.glb",
+    thumbUrl: "/models/ship-iso.png",
+    description:
+      "Standard silver naval cruiser engineered for steady territory control and long-haul rent dominance.",
   },
   {
     id: 2,
-    name: "Vault Dog",
-    emoji: "🐕",
-    modelUrl: "/models/monopoly-dog.glb",
-    thumbUrl: "/models/dog-iso.png",
-    description: "Loyal Sepolia hound",
+    name: "Silver Train",
+    rarity: "Standard Silver",
+    modelUrl: "/models/monopoly-train.glb",
+    thumbUrl: "/models/train-iso.png",
+    description:
+      "Classic silver locomotive that commands the four railroads and keeps momentum rolling every turn.",
   },
   {
     id: 3,
-    name: "Rocket Ship",
-    emoji: "🚀",
-    modelUrl: "/models/monopoly-rocket.glb",
-    thumbUrl: "/models/rocket-iso.png",
-    description: "L2 orbital cruiser",
+    name: "Silver Bus",
+    rarity: "Standard Silver",
+    modelUrl: "/models/monopoly-bus.glb",
+    thumbUrl: "/models/bus-iso.png",
+    description:
+      "Compact silver metro coach designed for reliable city-block transit and balanced portfolio play.",
   },
 ] as const;
+
+export const RARE_GOLD_SPRITE = {
+  name: "Gold Cruiser",
+  rarity: "Rare Gold Edition",
+  modelUrl: "/models/monopoly-gold.glb",
+  thumbUrl: "/models/gold-iso.png",
+  description:
+    "Limited 24k brushed-gold collector piece minted on Ethereum Sepolia—unlocked via marketplace drops or seasonal victories.",
+} as const;
 
 export function getSepoliaProvider(): ethers.JsonRpcProvider | null {
   const rpcUrl =
