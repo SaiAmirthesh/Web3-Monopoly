@@ -1,67 +1,51 @@
-# Web3 Monopoly (`monopoly-web3`)
+# Web3 Monopoly Arena
 
-An online multiplayer, Monopoly-inspired property trading game where **every property deed is an ERC-721 NFT on Ethereum Sepolia** scoped to an individual match.
+An online multiplayer, Monopoly-inspired property trading game combining **zero-popup real-time gameplay** in in-game currency with **Ethereum Sepolia entry stakes (`0.005 ETH`)**, **prize pool payouts (`60% / 30% / 10%`)**, and an **on-chain Piece Sprite NFT marketplace**.
 
 > [!IMPORTANT]
-> **Core Architectural Principle:** The Node.js backend coordinates rooms, presence, and real-time updates, **but the Ethereum Sepolia smart contracts are the sole source of truth for property ownership, balances, randomness, and game rules.** A backend failure or compromise must never allow a player's property to be stolen or its owner altered.
+> **Architecture Split:**
+> - **Ethereum Sepolia (Smart Contracts)** owns real value: `0.005 ETH` match entry escrow, pre-start refunds, EIP-712 verified `60% / 30% / 10%` prize payouts, on-chain Piece Sprite NFTs, and first-come, first-served fixed-price ETH sprite trading.
+> - **Next.js + Neon Postgres (Vercel)** handles wallet authentication (SIWE), room creation & invite links, lobby discovery, match history, sprite marketplace UI, and durable snapshots.
+> - **Realtime Game Engine & Socket.IO (Render)** runs the authoritative `2–6` player match loop in in-game currency, 1-minute turn timers, 60-minute Start salary cutoff, and escalating rent tax (`50% → 60% → 75% → 90% → 99%`).
 
 ---
 
 ## Technology Stack
 
-| Layer | Technology | Purpose |
-| --- | --- | --- |
-| **Frontend** | React + TypeScript + Vite | Game interface (board, dice, dashboard, NFT cards, auctions, trading) |
-| **Styling** | Tailwind CSS | Responsive UI design |
-| **Wallet** | MetaMask | Player wallet connection & transaction signing |
-| **Blockchain Client** | Ethers.js v6 | Frontend & backend contract interaction |
-| **Smart Contracts** | Solidity + OpenZeppelin | Game logic, ERC-721 deeds, access control & security |
-| **Contract Tooling** | Hardhat | Compilation, local testing, and Sepolia deployment |
-| **Randomness** | Chainlink VRF | Verifiable, tamper-resistant on-chain dice rolls |
-| **Backend** | Node.js + TypeScript | Room management, matchmaking, event indexing, notifications |
-| **Real-Time** | Socket.IO | Live multiplayer state synchronization |
-| **Database** | PostgreSQL | Room metadata, indexed game history, and notifications |
-| **Network** | Ethereum Sepolia | Contract deployment, transactions, NFTs, and events |
-| **Metadata** | IPFS | NFT property deed metadata and artwork |
+| Layer | Technology | Hosting | Purpose |
+| --- | --- | --- | --- |
+| **Web App & APIs** | Next.js (App Router) + TypeScript + Tailwind CSS | Vercel (Serverless) | UI, SIWE wallet auth, rooms, invite links, marketplace UI, REST APIs |
+| **Database** | Neon (Serverless PostgreSQL) + Drizzle ORM | Neon Cloud | Users, rooms, player records, match snapshots, listing cache |
+| **Realtime Engine** | Node.js + TypeScript + Socket.IO | Render | Authoritative active match state, 60s turn timer, 60m sudden-death tax clock |
+| **Wallet & Client** | MetaMask + Ethers.js v6 | Browser | Wallet login, `0.005 ETH` match stake, prize claim, sprite buy/sell |
+| **Smart Contracts** | Solidity + OpenZeppelin + Hardhat | Ethereum Sepolia | `MatchEscrow.sol`, `SpriteNFT.sol`, `SpriteMarketplace.sol` |
+| **Metadata** | IPFS | IPFS | Piece Sprite NFT artwork & JSON metadata |
 
 ---
 
 ## Repository Structure
 
 ```text
-monopoly-web3/
-├── contracts/                  # Solidity contracts, Hardhat config, scripts & tests
+Web3-Monopoly/
+├── contracts/                      # Solidity + Hardhat + OpenZeppelin (Sepolia)
 │   ├── contracts/
-│   │   ├── MonopolyGame.sol    # Sessions, turns, dice, movement, rent, trades, win state
-│   │   ├── PropertyNFT.sol     # Game-scoped ERC-721 property deeds
-│   │   ├── AuctionManager.sol  # Bidding, auction deadlines & settlement (Phase 2)
-│   │   └── interfaces/         # Shared Solidity interfaces
+│   │   ├── MatchEscrow.sol         # 0.005 ETH deposits, refunds, EIP-712 60/30/10 payouts
+│   │   ├── SpriteNFT.sol           # On-chain playable piece sprite NFTs (ERC-721)
+│   │   ├── SpriteMarketplace.sol   # First-come, first-served fixed-price ETH marketplace
+│   │   └── interfaces/             # IMatchEscrow.sol, ISpriteNFT.sol
 │   ├── scripts/
-│   │   └── deploy.ts           # Deployment script for Sepolia & local networks
+│   │   └── deploy.ts               # Sepolia & local Hardhat deployment script
 │   ├── test/
-│   │   ├── MonopolyGame.test.ts
-│   │   ├── PropertyNFT.test.ts
-│   │   └── AuctionManager.test.ts
+│   │   ├── MatchEscrow.test.ts
+│   │   └── SpriteMarketplace.test.ts
 │   ├── hardhat.config.ts
 │   └── package.json
-├── backend/                    # Node.js + TypeScript coordination & indexing service
-│   ├── src/
-│   │   ├── rooms/              # Room creation & matchmaking coordination
-│   │   ├── sockets/            # Socket.IO handlers & presence tracking
-│   │   ├── blockchain/         # Sepolia provider & contract listeners
-│   │   ├── events/             # Event indexing & player notifications
-│   │   └── server.ts           # Express + Socket.IO server entry point
-│   └── package.json
-├── frontend/                   # React + TypeScript + Vite web application
-│   ├── src/
-│   │   ├── components/         # Reusable UI components
-│   │   ├── pages/              # Lobby, Room, and Match views
-│   │   ├── game/               # Board layout, tiles & game state helpers
-│   │   ├── wallet/             # MetaMask connection & network switching
-│   │   ├── contracts/          # ABIs & Ethers.js v6 contract wrappers
-│   │   └── hooks/              # Custom React hooks for wallet, game & sockets
-│   └── package.json
-├── docs/                       # Architecture, rules, contract & API specifications
+├── web/                            # Next.js App Router + Neon (Planned Phase 2 & 4)
+├── realtime/                       # Socket.IO + Game Engine + Timers (Planned Phase 3)
+├── docs/                           # Product & technical specifications
+│   ├── PRD.md
+│   ├── SRS.md
+│   ├── PLAN.md
 │   ├── ARCHITECTURE.md
 │   ├── GAME_RULES.md
 │   ├── SMART_CONTRACTS.md
@@ -73,41 +57,17 @@ monopoly-web3/
 
 ## Documentation Index
 
-- **[Architecture Overview](docs/ARCHITECTURE.md)** — Trust boundaries, on-chain vs. off-chain split, per-game NFT economy, Chainlink VRF flow, and event indexing.
-- **[Game Rules](docs/GAME_RULES.md)** — Match lifecycle, board layout, credits, property deeds, rent, auctions, trading, bankruptcy, and win conditions.
-- **[Smart Contracts](docs/SMART_CONTRACTS.md)** — Detailed design of `MonopolyGame.sol`, `PropertyNFT.sol`, `AuctionManager.sol`, security invariants, and Sepolia VRF notes.
-- **[Backend & Socket API](docs/API.md)** — REST endpoints, Socket.IO events, PostgreSQL persistence, and blockchain event indexing pipeline.
+- **[Product Requirements (PRD)](docs/PRD.md)** — Product vision, user flows, entry fee & prize splits, and scope boundaries.
+- **[Software Requirements (SRS)](docs/SRS.md)** — Detailed functional & non-functional requirements and edge-case rules.
+- **[Implementation Plan](docs/PLAN.md)** — 5-phase delivery roadmap across Sepolia, Vercel/Neon, and Render.
+- **[System Architecture](docs/ARCHITECTURE.md)** — Clear boundary between Sepolia, Next.js/Neon, and Render Socket.IO server.
+- **[Game Rules](docs/GAME_RULES.md)** — Complete rules: 2–6 players, in-game currency, even building, mortgages, auctions, 1-min turns, and 60-min escalating rent tax.
+- **[Smart Contracts](docs/SMART_CONTRACTS.md)** — Design of `MatchEscrow.sol`, `SpriteNFT.sol`, and `SpriteMarketplace.sol`.
+- **[API & Realtime Protocol](docs/API.md)** — Next.js Route Handlers, Neon PostgreSQL schema, and Render Socket.IO events.
 
 ---
 
-## Development Roadmap
+## Scope Boundary
 
-1. **Phase 1 — Smart Contract Foundation**
-   - Define board properties and core rules.
-   - Implement game creation, joining, turns, and movement in `MonopolyGame.sol`.
-   - Implement game-scoped ERC-721 deeds in `PropertyNFT.sol`.
-   - Write comprehensive Hardhat unit tests.
-2. **Phase 2 — Complete Game Mechanics**
-   - Property purchases and rent payments.
-   - `AuctionManager.sol` bidding, deadlines, and settlement.
-   - Atomic on-chain property trading, bankruptcy, and win conditions.
-   - Chainlink VRF integration for verifiable dice rolls.
-3. **Phase 3 — Multiplayer Backend**
-   - Room management and matchmaking.
-   - Socket.IO real-time communication and player presence.
-   - Sepolia event listener and PostgreSQL persistence.
-4. **Phase 4 — Frontend**
-   - Interactive Monopoly-style board.
-   - MetaMask wallet integration and Ethers.js v6 contract calls.
-   - Player dashboard, NFT property cards, auction panel, and trade negotiation UI.
-5. **Phase 5 — Deployment & End-to-End Testing**
-   - Deploy contracts to Ethereum Sepolia.
-   - Multi-wallet, multi-device testing.
-   - Verify NFT transfers, multiplayer synchronization, and failure/security edge cases.
-
----
-
-## Frozen Scope & Open Decision
-
-- **Scope Boundary:** Initial releases use **Ethereum Sepolia testnet assets** and **internal contract-managed game credits**—no real-money wagering.
-- **Pending Gameplay Decision (v1):** Finalize players per match before Phase 1 contract coding begins (**2–4 players** recommended for manageable contracts, sync, and testing).
+- Uses **Ethereum Sepolia testnet ETH** (`0.005 ETH` entry fee) and **in-game currency** during matches—no mainnet real-money wagering.
+- Sprite Marketplace is **fixed-price, first-come, first-served** (no auctions for sprites).
